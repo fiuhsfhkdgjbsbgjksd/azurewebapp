@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetCore — Azure Internet Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --deep:    #0A0F1E;
+      --panel:   #111827;
+      --card:    #1A2035;
+      --cyan:    #00D4FF;
+      --purple:  #7B2FFF;
+      --pink:    #FF2D78;
+      --text:    #B0BEC5;
+      --white:   #FFFFFF;
+      --border:  rgba(0,212,255,0.12);
+      --glow:    0 0 40px rgba(0,212,255,0.18);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--deep);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: .4;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 4rem;
+      background: rgba(10,15,30,0.7);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 1.3rem;
+      color: var(--white);
+      letter-spacing: -0.03em;
+    }
+
+    .logo span { color: var(--cyan); }
+
+    nav ul { list-style: none; display: flex; gap: 2.5rem; }
+    nav ul a {
+      font-size: .875rem; font-weight: 500;
+      color: var(--text); text-decoration: none;
+      transition: color .2s;
+    }
+    nav ul a:hover { color: var(--cyan); }
+
+    .nav-cta {
+      padding: .55rem 1.4rem;
+      background: var(--cyan); color: var(--deep);
+      border-radius: 6px; font-size: .875rem; font-weight: 600;
+      text-decoration: none; transition: opacity .2s;
+    }
+    .nav-cta:hover { opacity: .85; }
+
+    /* ─── HERO ─── */
+    #hero {
+      position: relative; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    /* animated grid background */
+    .grid-bg {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      animation: gridDrift 20s linear infinite;
+    }
+    @keyframes gridDrift {
+      from { background-position: 0 0; }
+      to   { background-position: 60px 60px; }
+    }
+
+    /* radial glow */
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+    .glow-orb.one   { width: 600px; height: 600px; background: rgba(0,212,255,.12); top: -100px; right: -50px; }
+    .glow-orb.two   { width: 400px; height: 400px; background: rgba(123,47,255,.15); bottom: 0; left: -100px; }
+    .glow-orb.three { width: 300px; height: 300px; background: rgba(255,45,120,.08); top: 40%; left: 30%; }
+
+    .hero-inner {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 4rem;
+      max-width: 1200px; padding: 0 4rem;
+      width: 100%;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .35rem .9rem;
+      border: 1px solid rgba(0,212,255,.3);
+      border-radius: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .72rem; font-weight: 500;
+      color: var(--cyan);
+      background: rgba(0,212,255,.06);
+      margin-bottom: 1.5rem;
+    }
+
+    .badge-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--cyan);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .4; transform: scale(.7); }
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2.6rem, 5vw, 4rem);
+      font-weight: 700; line-height: 1.1;
+      letter-spacing: -.04em;
+      color: var(--white);
+      margin-bottom: 1.4rem;
+    }
+
+    h1 .grad {
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 1.05rem; font-weight: 300;
+      line-height: 1.75; margin-bottom: 2.4rem;
+      max-width: 480px;
+    }
+
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+    .btn-primary {
+      padding: .8rem 2rem;
+      background: linear-gradient(135deg, var(--cyan), #0099CC);
+      color: var(--deep); font-weight: 600; font-size: .95rem;
+      border: none; border-radius: 8px; cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,212,255,.35); }
+
+    .btn-ghost {
+      padding: .8rem 2rem;
+      background: transparent;
+      color: var(--white); font-weight: 500; font-size: .95rem;
+      border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+      transition: border-color .2s, color .2s;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* ─── GLOBE SVG ─── */
+    .globe-wrap {
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+
+    .globe-svg { width: 420px; height: 420px; max-width: 100%; }
+
+    .globe-sphere {
+      fill: none;
+      stroke: rgba(0,212,255,.25);
+      stroke-width: 1;
+    }
+
+    .globe-shine {
+      fill: radial-gradient(circle at 35% 35%, rgba(0,212,255,.15), transparent 70%);
+    }
+
+    .orbit {
+      fill: none;
+      stroke: rgba(0,212,255,.18);
+      stroke-width: .8;
+      stroke-dasharray: 4 6;
+      animation: orbitSpin var(--dur, 12s) linear infinite;
+      transform-origin: 210px 210px;
+    }
+    @keyframes orbitSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .packet {
+      fill: var(--cyan);
+      animation: packetMove var(--pdur, 4s) linear infinite;
+      transform-origin: 210px 210px;
+      filter: drop-shadow(0 0 4px var(--cyan));
+    }
+    @keyframes packetMove {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .node {
+      fill: var(--cyan);
+      filter: drop-shadow(0 0 6px var(--cyan));
+      animation: nodePulse 3s ease-in-out infinite;
+    }
+    @keyframes nodePulse {
+      0%,100% { opacity: 1; r: 5; }
+      50%      { opacity: .5; r: 3; }
+    }
+
+    .globe-ring {
+      fill: none;
+      stroke: rgba(123,47,255,.35);
+      stroke-width: 1.2;
+    }
+
+    /* ─── STATS STRIP ─── */
+    #stats {
+      position: relative; z-index: 2;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(17,24,39,.6);
+      backdrop-filter: blur(12px);
+    }
+
+    .stats-inner {
+      max-width: 1200px; margin: 0 auto;
+      padding: 2rem 4rem;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 2rem;
+    }
+
+    .stat {
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.2rem; font-weight: 700;
+      color: var(--white);
+      display: block;
+    }
+
+    .stat-num .unit { font-size: 1rem; color: var(--cyan); }
+
+    .stat-label {
+      font-size: .8rem; font-weight: 400;
+      color: var(--text);
+      text-transform: uppercase; letter-spacing: .08em;
+      margin-top: .3rem;
+    }
+
+    /* ─── FEATURES ─── */
+    #features {
+      position: relative; z-index: 2;
+      max-width: 1200px; margin: 0 auto;
+      padding: 7rem 4rem;
+    }
+
+    .section-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .72rem; font-weight: 500;
+      color: var(--cyan); letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: .8rem;
+    }
+
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.8rem, 3vw, 2.6rem);
+      font-weight: 700; color: var(--white);
+      letter-spacing: -.03em;
+      margin-bottom: 1rem;
+    }
+
+    .section-sub {
+      font-size: 1rem; max-width: 500px;
+      margin-bottom: 3.5rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      transition: border-color .3s, transform .3s, box-shadow .3s;
+      cursor: default;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(0,212,255,.4);
+      transform: translateY(-4px);
+      box-shadow: var(--glow);
+    }
+
+    .feat-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.3rem;
+      font-size: 1.4rem;
+    }
+
+    .feat-icon.blue   { background: rgba(0,212,255,.12); }
+    .feat-icon.purple { background: rgba(123,47,255,.12); }
+    .feat-icon.pink   { background: rgba(255,45,120,.12); }
+
+    .feat-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.05rem; font-weight: 600;
+      color: var(--white); margin-bottom: .6rem;
+    }
+
+    .feat-desc { font-size: .875rem; line-height: 1.7; }
+
+    /* ─── PROTOCOLS ─── */
+    #protocols {
+      position: relative; z-index: 2;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .protocols-inner {
+      max-width: 1200px; margin: 0 auto;
+      padding: 7rem 4rem;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5rem;
+      align-items: center;
+    }
+
+    .protocol-list { display: flex; flex-direction: column; gap: 1rem; }
+
+    .protocol-item {
+      display: flex; align-items: center; gap: 1.2rem;
+      padding: 1.2rem 1.5rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color .25s;
+      cursor: default;
+    }
+
+    .protocol-item:hover { border-color: rgba(0,212,255,.4); }
+
+    .proto-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .8rem; font-weight: 500;
+      color: var(--deep);
+      padding: .25rem .7rem;
+      border-radius: 6px;
+      min-width: 70px; text-align: center;
+      flex-shrink: 0;
+    }
+
+    .proto-badge.http  { background: var(--cyan); }
+    .proto-badge.tcp   { background: var(--purple); }
+    .proto-badge.dns   { background: var(--pink); }
+    .proto-badge.tls   { background: #00CC88; }
+    .proto-badge.ipv6  { background: #FF8C00; }
+
+    .proto-info { flex: 1; }
+    .proto-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .95rem; font-weight: 600;
+      color: var(--white); margin-bottom: .2rem;
+    }
+    .proto-desc { font-size: .8rem; }
+
+    .proto-bar-wrap {
+      width: 80px; flex-shrink: 0;
+    }
+    .proto-bar-bg {
+      height: 4px; background: rgba(255,255,255,.08);
+      border-radius: 2px; overflow: hidden;
+    }
+    .proto-bar {
+      height: 100%; border-radius: 2px;
+      background: var(--cyan);
+      transition: width .8s ease;
+    }
+
+    /* ─── ARCHITECTURE ─── */
+    #architecture {
+      position: relative; z-index: 2;
+      max-width: 1200px; margin: 0 auto;
+      padding: 7rem 4rem;
+    }
+
+    .arch-diagram {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3rem;
+      margin-top: 3rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .arch-diagram::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    }
+
+    .arch-layers {
+      display: flex; flex-direction: column; gap: 1rem;
+    }
+
+    .arch-layer {
+      display: flex; align-items: center; gap: 1.5rem;
+      padding: 1rem 1.5rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: border-color .2s, background .2s;
+    }
+    .arch-layer:hover { background: rgba(0,212,255,.04); border-color: var(--border); }
+
+    .layer-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .75rem; color: var(--cyan);
+      width: 28px; flex-shrink: 0;
+    }
+
+    .layer-bar {
+      height: 38px; border-radius: 8px;
+      display: flex; align-items: center; padding: 0 1rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .85rem; font-weight: 600;
+      color: var(--white);
+      flex: 1;
+    }
+
+    .layer-bar.l7 { background: rgba(0,212,255,.18); }
+    .layer-bar.l6 { background: rgba(0,180,220,.14); }
+    .layer-bar.l5 { background: rgba(50,140,255,.14); }
+    .layer-bar.l4 { background: rgba(123,47,255,.18); }
+    .layer-bar.l3 { background: rgba(160,60,255,.14); }
+    .layer-bar.l2 { background: rgba(200,60,200,.14); }
+    .layer-bar.l1 { background: rgba(255,45,120,.18); }
+
+    .layer-desc { font-size: .8rem; width: 200px; flex-shrink: 0; }
+
+    /* ─── AZURE SECTION ─── */
+    #azure {
+      position: relative; z-index: 2;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+    }
+
+    .azure-inner {
+      max-width: 1200px; margin: 0 auto;
+      padding: 7rem 4rem;
+    }
+
+    .azure-cards {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 1.2rem; margin-top: 3rem;
+    }
+
+    .azure-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.8rem 1.5rem;
+      transition: transform .25s, border-color .25s;
+    }
+    .azure-card:hover { transform: translateY(-3px); border-color: rgba(0,212,255,.35); }
+
+    .az-service {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .7rem; color: var(--cyan);
+      margin-bottom: .8rem; letter-spacing: .06em;
+    }
+
+    .az-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem; font-weight: 600;
+      color: var(--white); margin-bottom: .6rem;
+    }
+
+    .az-desc { font-size: .82rem; line-height: 1.6; }
+
+    .az-logo {
+      font-size: 1.6rem; margin-bottom: 1rem;
+    }
+
+    /* ─── TERMINAL ─── */
+    #terminal-section {
+      position: relative; z-index: 2;
+      max-width: 1200px; margin: 0 auto;
+      padding: 5rem 4rem 7rem;
+    }
+
+    .terminal {
+      background: #0D1117;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 3rem;
+      box-shadow: 0 40px 80px rgba(0,0,0,.5);
+    }
+
+    .term-header {
+      padding: .85rem 1.2rem;
+      background: #161B22;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      display: flex; align-items: center; gap: .6rem;
+    }
+
+    .term-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .term-dot.red    { background: #FF5F56; }
+    .term-dot.yellow { background: #FFBD2E; }
+    .term-dot.green  { background: #27C93F; }
+
+    .term-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .75rem; color: rgba(255,255,255,.35);
+      margin-left: .5rem;
+    }
+
+    .term-body {
+      padding: 1.8rem 2rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .85rem; line-height: 2;
+    }
+
+    .term-line { display: block; }
+    .t-prompt { color: #27C93F; }
+    .t-cmd    { color: var(--white); }
+    .t-out    { color: #7B8794; }
+    .t-cyan   { color: var(--cyan); }
+    .t-purple { color: #B392F0; }
+    .t-yellow { color: #F6C90E; }
+    .t-green  { color: #27C93F; }
+    .t-pink   { color: var(--pink); }
+
+    .cursor {
+      display: inline-block; width: 8px; height: 14px;
+      background: var(--cyan); vertical-align: middle;
+      animation: blink .9s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ─── FOOTER ─── */
+    footer {
+      position: relative; z-index: 2;
+      background: #07090F;
+      border-top: 1px solid var(--border);
+      padding: 3.5rem 4rem;
+    }
+
+    .footer-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 1.5rem;
+    }
+
+    .footer-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--white);
+    }
+    .footer-logo span { color: var(--cyan); }
+
+    .footer-copy {
+      font-size: .8rem; color: rgba(176,190,197,.5);
+    }
+
+    .footer-links { display: flex; gap: 2rem; }
+    .footer-links a {
+      font-size: .82rem; color: var(--text);
+      text-decoration: none; transition: color .2s;
+    }
+    .footer-links a:hover { color: var(--cyan); }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      nav { padding: 1rem 1.5rem; }
+      nav ul { display: none; }
+      .hero-inner { grid-template-columns: 1fr; padding: 0 1.5rem; text-align: center; }
+      .globe-wrap { order: -1; }
+      .globe-svg { width: 280px; height: 280px; }
+      .hero-actions { justify-content: center; }
+      .stats-inner { grid-template-columns: repeat(2,1fr); padding: 2rem 1.5rem; }
+      #features, #architecture, #terminal-section { padding: 4rem 1.5rem; }
+      .features-grid { grid-template-columns: 1fr; }
+      .protocols-inner { grid-template-columns: 1fr; padding: 4rem 1.5rem; gap: 3rem; }
+      .azure-inner { padding: 4rem 1.5rem; }
+      .azure-cards { grid-template-columns: repeat(2,1fr); }
+      .layer-desc { display: none; }
+      footer { padding: 2.5rem 1.5rem; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Net<span>Core</span></div>
+  <ul>
+    <li><a href="#features">Functies</a></li>
+    <li><a href="#protocols">Protocollen</a></li>
+    <li><a href="#architecture">Architectuur</a></li>
+    <li><a href="#azure">Azure</a></li>
+  </ul>
+  <a href="#" class="nav-cta">Deploy →</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="grid-bg"></div>
+  <div class="glow-orb one"></div>
+  <div class="glow-orb two"></div>
+  <div class="glow-orb three"></div>
+
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Azure Web App — Live op Noord-Europa
+      </div>
+      <h1>Het Internet,<br><span class="grad">Begrepen &<br>Beheerst.</span></h1>
+      <p class="hero-sub">
+        Van TCP/IP tot DNS, van HTTP/3 tot TLS 1.3 — NetCore geeft je
+        volledig inzicht in de infrastructuur die het moderne internet draaiende houdt.
+        Gebouwd op Azure, schaalbaar wereldwijd.
+      </p>
+      <div class="hero-actions">
+        <a href="#features" class="btn-primary">Verken het Platform</a>
+        <a href="#terminal-section" class="btn-ghost">Bekijk de Docs</a>
+      </div>
+    </div>
+
+    <!-- GLOBE -->
+    <div class="globe-wrap">
+      <svg class="globe-svg" viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="sphereGrad" cx="40%" cy="35%">
+            <stop offset="0%" stop-color="rgba(0,212,255,0.12)"/>
+            <stop offset="100%" stop-color="rgba(10,15,30,0.9)"/>
+          </radialGradient>
+          <radialGradient id="glowGrad" cx="50%" cy="50%">
+            <stop offset="0%" stop-color="rgba(0,212,255,0.08)"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+        </defs>
+
+        <!-- outer glow -->
+        <circle cx="210" cy="210" r="195" fill="url(#glowGrad)" />
+
+        <!-- main sphere -->
+        <circle cx="210" cy="210" r="160" fill="url(#sphereGrad)" stroke="rgba(0,212,255,0.3)" stroke-width="1"/>
+
+        <!-- latitude lines -->
+        <ellipse cx="210" cy="210" rx="160" ry="30"  fill="none" stroke="rgba(0,212,255,0.15)" stroke-width=".7"/>
+        <ellipse cx="210" cy="210" rx="160" ry="75"  fill="none" stroke="rgba(0,212,255,0.12)" stroke-width=".7"/>
+        <ellipse cx="210" cy="210" rx="160" ry="120" fill="none" stroke="rgba(0,212,255,0.10)" stroke-width=".7"/>
+        <ellipse cx="210" cy="210" rx="160" ry="155" fill="none" stroke="rgba(0,212,255,0.08)" stroke-width=".7"/>
+
+        <!-- longitude lines -->
+        <ellipse cx="210" cy="210" rx="30"  ry="160" fill="none" stroke="rgba(0,212,255,0.15)" stroke-width=".7"/>
+        <ellipse cx="210" cy="210" rx="75"  ry="160" fill="none" stroke="rgba(0,212,255,0.12)" stroke-width=".7"/>
+        <ellipse cx="210" cy="210" rx="120" ry="160" fill="none" stroke="rgba(0,212,255,0.10)" stroke-width=".7"/>
+        <ellipse cx="210" cy="210" rx="155" ry="160" fill="none" stroke="rgba(0,212,255,0.08)" stroke-width=".7"/>
+
+        <!-- orbit ring 1 -->
+        <ellipse cx="210" cy="210" rx="190" ry="55"
+          fill="none" stroke="rgba(0,212,255,0.2)" stroke-width=".8"
+          stroke-dasharray="5 7"
+          style="--dur:14s" class="orbit"/>
+
+        <!-- orbit ring 2 -->
+        <ellipse cx="210" cy="210" rx="55" ry="190"
+          fill="none" stroke="rgba(123,47,255,0.2)" stroke-width=".8"
+          stroke-dasharray="3 8"
+          style="--dur:18s; animation-direction:reverse" class="orbit"/>
+
+        <!-- orbit ring 3 (tilted) -->
+        <ellipse cx="210" cy="210" rx="185" ry="40"
+          fill="none" stroke="rgba(255,45,120,0.15)" stroke-width=".7"
+          stroke-dasharray="4 9"
+          style="--dur:22s; transform: rotate(-35deg)" class="orbit"/>
+
+        <!-- data nodes -->
+        <circle cx="210" cy="50"  r="5" fill="var(--cyan)" filter="drop-shadow(0 0 6px #00D4FF)" class="node"/>
+        <circle cx="370" cy="210" r="4" fill="#7B2FFF" filter="drop-shadow(0 0 5px #7B2FFF)"
+          style="animation-delay:.5s" class="node"/>
+        <circle cx="210" cy="370" r="5" fill="var(--cyan)" filter="drop-shadow(0 0 6px #00D4FF)"
+          style="animation-delay:1s" class="node"/>
+        <circle cx="50"  cy="210" r="4" fill="#FF2D78" filter="drop-shadow(0 0 5px #FF2D78)"
+          style="animation-delay:1.5s" class="node"/>
+        <circle cx="310" cy="100" r="3.5" fill="var(--cyan)" filter="drop-shadow(0 0 4px #00D4FF)"
+          style="animation-delay:.8s" class="node"/>
+        <circle cx="110" cy="320" r="3.5" fill="#7B2FFF" filter="drop-shadow(0 0 4px #7B2FFF)"
+          style="animation-delay:1.2s" class="node"/>
+
+        <!-- connection lines between nodes -->
+        <line x1="210" y1="50" x2="370" y2="210" stroke="rgba(0,212,255,0.2)" stroke-width=".7" stroke-dasharray="3 5"/>
+        <line x1="370" y1="210" x2="210" y2="370" stroke="rgba(0,212,255,0.15)" stroke-width=".7" stroke-dasharray="3 5"/>
+        <line x1="310" y1="100" x2="50" y2="210" stroke="rgba(123,47,255,0.2)" stroke-width=".7" stroke-dasharray="3 5"/>
+        <line x1="110" y1="320" x2="370" y2="210" stroke="rgba(255,45,120,0.15)" stroke-width=".7" stroke-dasharray="3 5"/>
+
+        <!-- moving packet on outer orbit -->
+        <g style="--pdur:6s; transform-origin:210px 210px; animation: packetMove 6s linear infinite">
+          <circle cx="400" cy="210" r="4.5" fill="var(--cyan)" filter="drop-shadow(0 0 8px #00D4FF)"/>
+        </g>
+        <g style="--pdur:9s; transform-origin:210px 210px; animation: packetMove 9s linear infinite reverse">
+          <circle cx="210" cy="20" r="3.5" fill="#7B2FFF" filter="drop-shadow(0 0 6px #7B2FFF)"/>
+        </g>
+        <g style="--pdur:7s; transform-origin:210px 210px; animation: packetMove 7s linear infinite; animation-delay:-2s">
+          <circle cx="210" cy="400" r="3" fill="#FF2D78" filter="drop-shadow(0 0 5px #FF2D78)"/>
+        </g>
+
+        <!-- shine overlay -->
+        <circle cx="210" cy="210" r="160" fill="none"
+          stroke="rgba(255,255,255,0.04)" stroke-width="30"
+          stroke-dasharray="300 900"
+          transform="rotate(-45 210 210)"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="stats-inner">
+    <div class="stat">
+      <span class="stat-num">5.4<span class="unit">B+</span></span>
+      <div class="stat-label">Internet Gebruikers</div>
+    </div>
+    <div class="stat">
+      <span class="stat-num">333<span class="unit">M+</span></span>
+      <div class="stat-label">Domeinnamen</div>
+    </div>
+    <div class="stat">
+      <span class="stat-num">99<span class="unit">ms</span></span>
+      <div class="stat-label">Gem. Azure Latency EU</div>
+    </div>
+    <div class="stat">
+      <span class="stat-num">60<span class="unit">+</span></span>
+      <div class="stat-label">Azure Regio's Wereldwijd</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-eyebrow">// platform.features</div>
+  <div class="section-title">Alles wat het internet<br>vereist, klaar voor gebruik.</div>
+  <p class="section-sub">NetCore op Azure biedt de bouwstenen voor moderne, schaalbare internetapplicaties — van edge tot core.</p>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feat-icon blue">🌐</div>
+      <div class="feat-title">Globale DNS-resolutie</div>
+      <p class="feat-desc">Azure DNS verwerkt miljoenen queries per seconde met anycast-routing en automatische failover naar de dichtstbijzijnde regio.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon purple">🔒</div>
+      <div class="feat-title">TLS 1.3 Encryptie</div>
+      <p class="feat-desc">Alle verbindingen worden end-to-end versleuteld. Automatische certificaatverlenging via Azure Key Vault en Let's Encrypt integratie.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon pink">⚡</div>
+      <div class="feat-title">HTTP/3 &amp; QUIC</div>
+      <p class="feat-desc">Ondersteuning voor het nieuwste transportprotocol. Minder latency, betere multiplexing en native mobiele optimalisatie.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon blue">📡</div>
+      <div class="feat-title">CDN Edge Network</div>
+      <p class="feat-desc">Statische assets en dynamische content via 200+ Azure CDN-locaties wereldwijd. Sub-milliseconde cache-hits aan de edge.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon purple">🔄</div>
+      <div class="feat-title">Load Balancing</div>
+      <p class="feat-desc">Intelligente taakverdeling op laag 4 en laag 7. Azure Application Gateway met WAF en automatische health-checks op elke pod.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feat-icon pink">📊</div>
+      <div class="feat-title">Realtime Monitoring</div>
+      <p class="feat-desc">Network Watcher en Azure Monitor geven je inzicht in pakketverlies, latency, throughput en anomalieën — live in je dashboard.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROTOCOLS -->
+<section id="protocols">
+  <div class="protocols-inner">
+    <div>
+      <div class="section-eyebrow">// internet.stack</div>
+      <div class="section-title">De protocollen<br>die alles verbinden.</div>
+      <p class="section-sub">Het internet draait op een gelaagd model van gestandaardiseerde protocollen. NetCore implementeert ze allemaal — transparant en configureerbaar.</p>
+      <br>
+      <a href="#architecture" class="btn-ghost">Zie OSI Model →</a>
+    </div>
+
+    <div class="protocol-list">
+      <div class="protocol-item">
+        <span class="proto-badge http">HTTP/3</span>
+        <div class="proto-info">
+          <div class="proto-name">HyperText Transfer Protocol v3</div>
+          <div class="proto-desc">Applicatielaag — QUIC-gebaseerd webprotocol</div>
+        </div>
+        <div class="proto-bar-wrap">
+          <div class="proto-bar-bg"><div class="proto-bar" style="width:92%; background:var(--cyan)"></div></div>
+        </div>
+      </div>
+      <div class="protocol-item">
+        <span class="proto-badge tcp">TCP</span>
+        <div class="proto-info">
+          <div class="proto-name">Transmission Control Protocol</div>
+          <div class="proto-desc">Transportlaag — betrouwbare verbinding</div>
+        </div>
+        <div class="proto-bar-wrap">
+          <div class="proto-bar-bg"><div class="proto-bar" style="width:88%; background:var(--purple)"></div></div>
+        </div>
+      </div>
+      <div class="protocol-item">
+        <span class="proto-badge dns">DNS</span>
+        <div class="proto-info">
+          <div class="proto-name">Domain Name System</div>
+          <div class="proto-desc">Applicatielaag — naamresolutie</div>
+        </div>
+        <div class="proto-bar-wrap">
+          <div class="proto-bar-bg"><div class="proto-bar" style="width:85%; background:var(--pink)"></div></div>
+        </div>
+      </div>
+      <div class="protocol-item">
+        <span class="proto-badge tls">TLS 1.3</span>
+        <div class="proto-info">
+          <div class="proto-name">Transport Layer Security</div>
+          <div class="proto-desc">Presentatielaag — encryptie &amp; authenticatie</div>
+        </div>
+        <div class="proto-bar-wrap">
+          <div class="proto-bar-bg"><div class="proto-bar" style="width:97%; background:#00CC88"></div></div>
+        </div>
+      </div>
+      <div class="protocol-item">
+        <span class="proto-badge ipv6">IPv6</span>
+        <div class="proto-info">
+          <div class="proto-name">Internet Protocol versie 6</div>
+          <div class="proto-desc">Netwerklaag — 128-bit adressering</div>
+        </div>
+        <div class="proto-bar-wrap">
+          <div class="proto-bar-bg"><div class="proto-bar" style="width:78%; background:#FF8C00"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE / OSI MODEL -->
+<section id="architecture">
+  <div class="section-eyebrow">// osi.model</div>
+  <div class="section-title">Het OSI-model van het internet.</div>
+  <p class="section-sub">7 lagen, één samenhangende standaard. NetCore werkt op alle lagen van de stack — van fysiek signaal tot applicatielogica.</p>
+
+  <div class="arch-diagram">
+    <div class="arch-layers">
+      <div class="arch-layer">
+        <span class="layer-num">L7</span>
+        <div class="layer-bar l7">Applicatielaag — HTTP, DNS, SMTP, FTP</div>
+        <span class="layer-desc">Gebruikersgericht — interfaces en diensten</span>
+      </div>
+      <div class="arch-layer">
+        <span class="layer-num">L6</span>
+        <div class="layer-bar l6">Presentatielaag — TLS, SSL, JPEG, JSON</div>
+        <span class="layer-desc">Data-encoding &amp; encryptie</span>
+      </div>
+      <div class="arch-layer">
+        <span class="layer-num">L5</span>
+        <div class="layer-bar l5">Sessielaag — NetBIOS, RPC, SQL</div>
+        <span class="layer-desc">Sessiebeheer &amp; synchronisatie</span>
+      </div>
+      <div class="arch-layer">
+        <span class="layer-num">L4</span>
+        <div class="layer-bar l4">Transportlaag — TCP, UDP, QUIC</div>
+        <span class="layer-desc">End-to-end datatransport</span>
+      </div>
+      <div class="arch-layer">
+        <span class="layer-num">L3</span>
+        <div class="layer-bar l3">Netwerklaag — IP, ICMP, BGP, OSPF</div>
+        <span class="layer-desc">Adressering &amp; routering</span>
+      </div>
+      <div class="arch-layer">
+        <span class="layer-num">L2</span>
+        <div class="layer-bar l2">Datalinklaag — Ethernet, Wi-Fi, ARP</div>
+        <span class="layer-desc">Node-to-node verbinding</span>
+      </div>
+      <div class="arch-layer">
+        <span class="layer-num">L1</span>
+        <div class="layer-bar l1">Fysieke laag — Kabels, Glasvezel, Radio</div>
+        <span class="layer-desc">Bits over het fysieke medium</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AZURE SERVICES -->
+<section id="azure">
+  <div class="azure-inner">
+    <div class="section-eyebrow">// azure.services</div>
+    <div class="section-title">Gebouwd op de Azure-cloud.</div>
+    <p class="section-sub">NetCore maakt gebruik van de krachtigste Azure-diensten voor een robuuste, veilige en schaalbare internetinfrastructuur.</p>
+
+    <div class="azure-cards">
+      <div class="azure-card">
+        <div class="az-logo">☁️</div>
+        <div class="az-service">APP SERVICE</div>
+        <div class="az-title">Web App Hosting</div>
+        <p class="az-desc">Automatisch schalen, CI/CD en custom domeinen op Azure App Service.</p>
+      </div>
+      <div class="azure-card">
+        <div class="az-logo">🛡️</div>
+        <div class="az-service">FRONT DOOR</div>
+        <div class="az-title">Globale Load Balancer</div>
+        <p class="az-desc">Anycast-netwerk met WAF, SSL-offloading en intelligente routering.</p>
+      </div>
+      <div class="azure-card">
+        <div class="az-logo">🔑</div>
+        <div class="az-service">KEY VAULT</div>
+        <div class="az-title">Secrets Management</div>
+        <p class="az-desc">Veilige opslag van certificaten, API-sleutels en verbindingsstrings.</p>
+      </div>
+      <div class="azure-card">
+        <div class="az-logo">📈</div>
+        <div class="az-service">MONITOR</div>
+        <div class="az-title">Observability</div>
+        <p class="az-desc">Logs, metrics en traces met Application Insights en Log Analytics.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMINAL -->
+<section id="terminal-section">
+  <div class="section-eyebrow">// quick.start</div>
+  <div class="section-title">Deploy in minuten.</div>
+  <p class="section-sub">Van nul naar productie — de Azure CLI regelt de rest.</p>
+
+  <div class="terminal">
+    <div class="term-header">
+      <span class="term-dot red"></span>
+      <span class="term-dot yellow"></span>
+      <span class="term-dot green"></span>
+      <span class="term-title">bash — Azure Cloud Shell</span>
+    </div>
+    <div class="term-body">
+      <span class="term-line"><span class="t-prompt">➜</span> <span class="t-cyan">~</span> <span class="t-cmd">az login --tenant jouw-tenant-id</span></span>
+      <span class="term-line"><span class="t-out">✓ Ingelogd als: jouw@email.com</span></span>
+      <span class="term-line"></span>
+      <span class="term-line"><span class="t-prompt">➜</span> <span class="t-cyan">~</span> <span class="t-cmd">az group create \</span></span>
+      <span class="term-line">    <span class="t-purple">--name</span> <span class="t-yellow">NetCore-RG</span> <span class="t-purple">--location</span> <span class="t-yellow">northeurope</span></span>
+      <span class="term-line"><span class="t-out">{ "id": "/subscriptions/.../resourceGroups/NetCore-RG", "location": "northeurope" }</span></span>
+      <span class="term-line"></span>
+      <span class="term-line"><span class="t-prompt">➜</span> <span class="t-cyan">~</span> <span class="t-cmd">az webapp up \</span></span>
+      <span class="term-line">    <span class="t-purple">--name</span> <span class="t-yellow">netcore-app</span> <span class="t-purple">--sku</span> <span class="t-yellow">P1V3</span> <span class="t-purple">--os-type</span> <span class="t-yellow">Linux</span></span>
+      <span class="term-line"><span class="t-out">Creating App Service plan ... done</span></span>
+      <span class="term-line"><span class="t-out">Deploying code ... done</span></span>
+      <span class="term-line"><span class="t-green">✓ App live op: https://netcore-app.azurewebsites.net</span></span>
+      <span class="term-line"></span>
+      <span class="term-line"><span class="t-prompt">➜</span> <span class="t-cyan">~</span> <span class="t-cmd">curl -I https://netcore-app.azurewebsites.net</span></span>
+      <span class="term-line"><span class="t-out">HTTP/2 200</span></span>
+      <span class="term-line"><span class="t-out">server: Microsoft-IIS/10.0</span></span>
+      <span class="term-line"><span class="t-out">x-powered-by: Azure App Service</span></span>
+      <span class="term-line"><span class="t-cyan">strict-transport-security: max-age=31536000; includeSubDomains</span></span>
+      <span class="term-line"></span>
+      <span class="term-line"><span class="t-prompt">➜</span> <span class="t-cyan">~</span> <span class="cursor"></span></span>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">Net<span>Core</span></div>
+    <div class="footer-links">
+      <a href="#">Documentatie</a>
+      <a href="#">GitHub</a>
+      <a href="#">Status</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-copy">© 2026 NetCore · Gebouwd op Microsoft Azure · Noord-Europa</div>
+  </div>
+</footer>
+
+</body>
+</html>
